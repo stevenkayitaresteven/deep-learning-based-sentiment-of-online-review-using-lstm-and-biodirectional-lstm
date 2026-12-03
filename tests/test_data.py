@@ -63,9 +63,11 @@ def test_bucket_sampler_yields_every_index_once():
 
 
 def test_pad_batch_and_collate():
-    tokens, lengths = pad_batch([[5, 6, 7], [8]])
+    tokens, lengths = pad_batch([[5, 6, 7], [8]], multiple=1)
     assert tokens.tolist() == [[5, 6, 7], [8, PAD_IDX, PAD_IDX]]
     assert lengths.tolist() == [3, 1]
+    tokens, _ = pad_batch([[5, 6, 7], [8]], multiple=4)
+    assert tokens.tolist() == [[5, 6, 7, PAD_IDX], [8, PAD_IDX, PAD_IDX, PAD_IDX]]
     ds = ReviewDataset([[5, 6], [7]], [1, 0])
     x, l, y = collate_reviews([ds[0], ds[1]])
-    assert x.shape == (2, 2) and l.tolist() == [2, 1] and y.tolist() == [1.0, 0.0]
+    assert x.shape == (2, 16) and l.tolist() == [2, 1] and y.tolist() == [1.0, 0.0]
