@@ -13,3 +13,9 @@ SentimentRNN(
   (dropout): Dropout(p=0.3, inplace=False)
   (classifier): Linear(in_features=128, out_features=1, bias=True)
 )
+epoch 1/3  train loss 0.4156 acc 0.8113  val loss 0.2631 acc 0.8962  (496s)
+epoch 2/3  train loss 0.2281 acc 0.9091  val loss 0.1766 acc 0.9300  (209s)
+epoch 3/3  train loss 0.1738 acc 0.9331  val loss 0.1586 acc 0.9390  (211s)
+Training finished in 15.3 min. Best checkpoint: /home/user/deep-learning-based-sentiment-of-online-review-using-lstm-and-biodirectional-lstm/models/lstm.pt
+Evaluating on 38,000 unseen test reviews ...
+TEST  accuracy 0.9372  macro-F1 0.9372  ROC-AUC 0.9841  negative recall 0.9405

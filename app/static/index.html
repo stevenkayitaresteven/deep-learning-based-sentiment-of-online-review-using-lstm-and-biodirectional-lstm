@@ -269,7 +269,8 @@
   const LABEL = { negative: "Negative", positive: "Positive" };
   const state = { model: "bilstm", filter: "all", models: [], freshId: null };
   const $ = (id) => document.getElementById(id);
-  const pct = (x) => `${Math.round(x * 100)}%`;
+  // Never round a model probability up to a flat "100%": 0.999 is shown as ">99%".
+  const pct = (x) => (x >= 0.995 && x < 1 ? ">99%" : `${Math.round(x * 100)}%`);
 
   function badge(el, sentiment) {
     el.className = `badge ${sentiment}`;
