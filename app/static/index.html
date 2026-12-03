@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review Radar</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f9;
+    --surface: #ffffff;
+    --surface-2: #f3f3f3;
+    --ink: #191919;
+    --ink-2: #666666;
+    --hairline: rgba(11, 11, 11, 0.10);
+    --grid: #e7e7e7;
+    --accent: #257de0;
+    --accent-ink: #ffffff;
+    --neg: #dc3c3d;          /* status: critical */
+    --neg-wash: #fdeeee;
+    --pos: #0aac23;          /* status: good */
+    --pos-ink: #006c10;
+    --pos-wash: #eaf7ec;
+    --track: #e7e7e7;
+    --focus: #257de0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #0b0b0b;
+      --surface: #191919;
+      --surface-2: #222222;
+      --ink: #efefef;
+      --ink-2: #9c9c9c;
+      --hairline: rgba(255, 255, 255, 0.10);
+      --grid: #303030;
+      --accent: #338ced;
+      --neg: #dc3c3d;
+      --neg-wash: #2d1717;
+      --pos: #0aac23;
+      --pos-ink: #53c556;
+      --pos-wash: #13261a;
+      --track: #303030;
+      --focus: #338ced;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --surface-2: #222222;
+    --ink: #efefef;
+    --ink-2: #9c9c9c;
+    --hairline: rgba(255, 255, 255, 0.10);
+    --grid: #303030;
+    --accent: #338ced;
+    --neg: #dc3c3d;
+    --neg-wash: #2d1717;
+    --pos: #0aac23;
+    --pos-ink: #53c556;
+    --pos-wash: #13261a;
+    --track: #303030;
+    --focus: #338ced;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+  h1 { font-size: 24px; margin: 0; letter-spacing: -0.01em; }
+  .sub { color: var(--ink-2); margin: 2px 0 0; font-size: 14px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+
+  .seg { display: inline-flex; background: var(--surface-2); border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg button {
+    border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 14px;
+    padding: 6px 14px; border-radius: 8px; cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--hairline); font-weight: 600; }
+  .seg button:focus-visible, .btn:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .model-note { color: var(--ink-2); font-size: 13px; margin-top: 6px; text-align: right; }
+
+  .card { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px var(--hairline); }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .tile { padding: 14px 16px; }
+  .tile .label { color: var(--ink-2); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .tile .value { font-size: 28px; font-weight: 600; margin-top: 2px; }
+  .tile .delta { color: var(--ink-2); font-size: 13px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+  .dot.neg { background: var(--neg); }
+  .dot.pos { background: var(--pos); }
+
+  .share { padding: 14px 16px; margin-top: 12px; }
+  .share-bar { display: flex; height: 12px; gap: 2px; border-radius: 6px; overflow: hidden; background: var(--track); }
+  .share-bar span { display: block; height: 100%; transition: width .3s; }
+  .share-bar .neg { background: var(--neg); }
+  .share-bar .pos { background: var(--pos); }
+  .legend { display: flex; gap: 16px; color: var(--ink-2); font-size: 13px; margin-top: 8px; flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; margin-top: 20px; align-items: start; }
+  .list-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .list-head h2 { margin: 0; }
+  .reviews { display: flex; flex-direction: column; gap: 10px; list-style: none; padding: 0; margin: 0; }
+  .review { padding: 14px 16px 14px 18px; position: relative; overflow: hidden; }
+  .review::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+  .review.negative::before { background: var(--neg); }
+  .review.positive::before { background: var(--pos); }
+  .review.fresh { box-shadow: 0 0 0 2px var(--accent); }
+  .review-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .rank { color: var(--ink-2); font-size: 13px; font-variant-numeric: tabular-nums; min-width: 28px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600;
+    padding: 2px 10px 2px 8px; border-radius: 999px;
+  }
+  .badge svg { width: 14px; height: 14px; flex: none; }
+  .badge.negative { background: var(--neg-wash); color: var(--ink); }
+  .badge.negative svg { color: var(--neg); }
+  .badge.positive { background: var(--pos-wash); color: var(--ink); }
+  .badge.positive svg { color: var(--pos); }
+  .conf { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 13px; margin-left: auto; }
+  .meter { width: 72px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+  .meter span { display: block; height: 100%; border-radius: 3px; }
+  .meter.negative span { background: var(--neg); }
+  .meter.positive span { background: var(--pos); }
+  .review p { margin: 8px 0 6px; overflow-wrap: anywhere; }
+  .meta { color: var(--ink-2); font-size: 13px; }
+  .empty { color: var(--ink-2); padding: 24px; text-align: center; }
+
+  aside { display: flex; flex-direction: column; gap: 16px; }
+  aside .card { padding: 16px; }
+  label.field { display: block; font-size: 13px; color: var(--ink-2); margin-bottom: 10px; }
+  input[type=text], textarea {
+    width: 100%; margin-top: 4px; font: inherit; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--grid); border-radius: 8px; padding: 8px 10px;
+  }
+  textarea { resize: vertical; min-height: 96px; }
+  .btn {
+    font: inherit; font-weight: 600; font-size: 14px; border: 0; border-radius: 8px; padding: 9px 14px;
+    background: var(--accent); color: var(--accent-ink); cursor: pointer; width: 100%;
+  }
+  .btn[disabled] { opacity: .6; cursor: progress; }
+  .result { margin-top: 12px; font-size: 14px; }
+  .result:empty { display: none; }
+  .mini { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 8px; }
+  .mini li { font-size: 13px; border-top: 1px solid var(--grid); padding-top: 8px; }
+  .mini li .badge { font-size: 12px; }
+  .mini li p { margin: 4px 0 0; overflow-wrap: anywhere; }
+  .error { color: var(--neg); font-size: 13px; }
+  .hint { color: var(--ink-2); font-size: 12px; margin: -4px 0 10px; }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .model-note { text-align: left; }
+  }
+  @media (max-width: 520px) {
+    .tiles { grid-template-columns: 1fr 1fr; }
+    .tiles .tile:first-child { grid-column: 1 / -1; }
+    .conf { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Review Radar</h1>
+      <p class="sub">Customer reviews, labelled by a deep-learning model, with the bad ones on top.</p>
+    </div>
+    <div>
+      <div class="seg" role="group" aria-label="Sentiment model">
+        <button type="button" data-model="bilstm" aria-pressed="true">BiLSTM</button>
+        <button type="button" data-model="lstm" aria-pressed="false">LSTM</button>
+      </div>
+      <div class="model-note" id="model-note">&nbsp;</div>
+    </div>
+  </header>
+
+  <section aria-label="Summary">
+    <div class="tiles">
+      <div class="card tile">
+        <div class="label">Reviews</div>
+        <div class="value" id="t-total">–</div>
+        <div class="delta">analysed by the model</div>
+      </div>
+      <div class="card tile">
+        <div class="label"><span class="dot neg" aria-hidden="true"></span>Negative</div>
+        <div class="value" id="t-neg">–</div>
+        <div class="delta" id="t-neg-share">&nbsp;</div>
+      </div>
+      <div class="card tile">
+        <div class="label"><span class="dot pos" aria-hidden="true"></span>Positive</div>
+        <div class="value" id="t-pos">–</div>
+        <div class="delta" id="t-pos-share">&nbsp;</div>
+      </div>
+    </div>
+    <div class="card share">
+      <div class="share-bar" role="img" id="share-bar" aria-label="Share of negative and positive reviews">
+        <span class="neg" id="bar-neg" style="width:0"></span><span class="pos" id="bar-pos" style="width:0"></span>
+      </div>
+      <div class="legend">
+        <span><span class="dot neg" aria-hidden="true"></span>Negative <b id="l-neg"></b></span>
+        <span><span class="dot pos" aria-hidden="true"></span>Positive <b id="l-pos"></b></span>
+      </div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <main>
+      <div class="list-head">
+        <h2>All reviews, bad reviews first</h2>
+        <div class="seg" role="group" aria-label="Filter reviews">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="negative" aria-pressed="false">Negative</button>
+          <button type="button" data-filter="positive" aria-pressed="false">Positive</button>
+        </div>
+      </div>
+      <ol class="reviews" id="reviews" aria-live="polite"></ol>
+    </main>
+
+    <aside>
+      <form class="card" id="review-form">
+        <h2>Write a review</h2>
+        <label class="field">Your name
+          <input type="text" id="author" maxlength="80" placeholder="Anonymous" autocomplete="name">
+        </label>
+        <label class="field">Your review
+          <textarea id="text" maxlength="5000" required placeholder="Tell other customers about your visit..."></textarea>
+        </label>
+        <button class="btn" type="submit">Post review</button>
+        <div class="result" id="post-result" aria-live="polite"></div>
+      </form>
+
+      <form class="card" id="analyze-form">
+        <h2>Check reviews from another site</h2>
+        <p class="hint">Paste one review per line. They are ranked worst first and not saved.</p>
+        <label class="field">Reviews
+          <textarea id="batch" rows="6" placeholder="The room was dirty and smelled of smoke.&#10;Fantastic stay, friendly staff!"></textarea>
+        </label>
+        <button class="btn" type="submit">Rank these reviews</button>
+        <ol class="mini" id="analyze-result" aria-live="polite"></ol>
+      </form>
+    </aside>
+  </div>
+</div>
+
+<template id="review-tpl">
+  <li class="card review">
+    <div class="review-top">
+      <span class="rank"></span>
+      <span class="badge"></span>
+      <span class="conf"><span class="conf-text"></span><span class="meter" aria-hidden="true"><span></span></span></span>
+    </div>
+    <p class="text"></p>
+    <div class="meta"></div>
+  </li>
+</template>
+
+<script>
+  const ICONS = {
+    negative: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.2 15.2 14H.8L8 1.2Zm-.8 4.6v4.1h1.6V5.8H7.2Zm0 5.4v1.6h1.6v-1.6H7.2Z"/></svg>',
+    positive: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="m4.8 8.2 2.1 2.1 4.3-4.4" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  };
+  const LABEL = { negative: "Negative", positive: "Positive" };
+  const state = { model: "bilstm", filter: "all", models: [], freshId: null };
+  const $ = (id) => document.getElementById(id);
+  const pct = (x) => `${Math.round(x * 100)}%`;
+
+  function badge(el, sentiment) {
+    el.className = `badge ${sentiment}`;
+    el.innerHTML = ICONS[sentiment];
+    el.append(LABEL[sentiment]);
+  }
+
+  function formatDate(iso) {
+    const d = new Date(iso);
+    return isNaN(d) ? "" : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  }
+
+  async function api(path, options) {
+    const res = await fetch(path, options);
+    if (!res.ok) {
+      let detail = res.statusText;
+      try { detail = (await res.json()).detail; } catch (_) {}
+      throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+    }
+    return res.json();
+  }
+
+  function renderSummary(s) {
+    $("t-total").textContent = s.total.toLocaleString();
+    $("t-neg").textContent = s.negative.toLocaleString();
+    $("t-pos").textContent = s.positive.toLocaleString();
+    const negShare = s.total ? s.negative / s.total : 0;
+    const posShare = s.total ? 1 - negShare : 0;
+    $("t-neg-share").textContent = `${pct(negShare)} of reviews`;
+    $("t-pos-share").textContent = `${pct(posShare)} of reviews`;
+    $("bar-neg").style.width = `${negShare * 100}%`;
+    $("bar-pos").style.width = `${posShare * 100}%`;
+    $("bar-neg").style.display = s.negative ? "" : "none";
+    $("bar-pos").style.display = s.positive ? "" : "none";
+    $("l-neg").textContent = pct(negShare);
+    $("l-pos").textContent = pct(posShare);
+    $("share-bar").setAttribute("aria-label", `${pct(negShare)} negative, ${pct(posShare)} positive`);
+  }
+
+  function renderReviews(reviews) {
+    const list = $("reviews");
+    list.replaceChildren();
+    if (!reviews.length) {
+      const li = document.createElement("li");
+      li.className = "card empty";
+      li.textContent = "No reviews in this group yet.";
+      list.append(li);
+      return;
+    }
+    const tpl = $("review-tpl");
+    for (const r of reviews) {
+      const node = tpl.content.firstElementChild.cloneNode(true);
+      node.classList.add(r.sentiment);
+      if (r.id === state.freshId) node.classList.add("fresh");
+      node.querySelector(".rank").textContent = `#${r.rank}`;
+      badge(node.querySelector(".badge"), r.sentiment);
+      node.querySelector(".conf-text").textContent = `${pct(r.confidence)} confident`;
+      const meter = node.querySelector(".meter");
+      meter.classList.add(r.sentiment);
+      meter.firstElementChild.style.width = pct(r.confidence);
+      node.querySelector(".text").textContent = r.text;
+      node.querySelector(".meta").textContent = [r.author, formatDate(r.created_at)].filter(Boolean).join(" · ");
+      list.append(node);
+    }
+  }
+
+  function renderModelNote() {
+    const m = state.models.find((x) => x.name === state.model);
+    const t = m && m.test_metrics;
+    $("model-note").textContent = t
+      ? `${m.display_name}: ${(t.accuracy * 100).toFixed(1)}% accuracy on ${t.n_test_reviews.toLocaleString()} unseen Yelp reviews`
+      : " ";
+  }
+
+  async function load() {
+    try {
+      const data = await api(`/api/reviews?model=${state.model}&sentiment=${state.filter}`);
+      renderSummary(data.summary);
+      renderReviews(data.reviews);
+    } catch (e) {
+      $("reviews").innerHTML = "";
+      const li = document.createElement("li");
+      li.className = "card empty error";
+      li.textContent = `Could not load reviews: ${e.message}`;
+      $("reviews").append(li);
+    }
+  }
+
+  function setPressed(group, attr, value) {
+    for (const b of document.querySelectorAll(`[data-${attr}]`)) {
+      b.setAttribute("aria-pressed", String(b.dataset[attr] === value));
+    }
+  }
+
+  document.querySelectorAll("[data-model]").forEach((b) =>
+    b.addEventListener("click", () => {
+      state.model = b.dataset.model;
+      setPressed(null, "model", state.model);
+      renderModelNote();
+      load();
+    })
+  );
+  document.querySelectorAll("[data-filter]").forEach((b) =>
+    b.addEventListener("click", () => {
+      state.filter = b.dataset.filter;
+      setPressed(null, "filter", state.filter);
+      load();
+    })
+  );
+
+  $("review-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const btn = ev.submitter || ev.target.querySelector("button");
+    const out = $("post-result");
+    const text = $("text").value.trim();
+    if (!text) return;
+    btn.disabled = true;
+    out.replaceChildren();
+    try {
+      const data = await api("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, author: $("author").value.trim() || "Anonymous", model: state.model }),
+      });
+      const r = data.review;
+      state.freshId = r.id;
+      const b = document.createElement("span");
+      badge(b, r.sentiment);
+      out.append("Posted. The model reads it as ", b, ` (${pct(r.confidence)} confident).`);
+      $("text").value = "";
+      await load();
+    } catch (e) {
+      out.innerHTML = "";
+      const p = document.createElement("span");
+      p.className = "error";
+      p.textContent = `Could not post: ${e.message}`;
+      out.append(p);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("analyze-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const btn = ev.submitter || ev.target.querySelector("button");
+    const out = $("analyze-result");
+    const texts = $("batch").value.split("\n").map((s) => s.trim()).filter(Boolean);
+    out.replaceChildren();
+    if (!texts.length) return;
+    btn.disabled = true;
+    try {
+      const data = await api("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ texts, model: state.model }),
+      });
+      for (const r of data.reviews) {
+        const li = document.createElement("li");
+        const top = document.createElement("div");
+        const b = document.createElement("span");
+        badge(b, r.sentiment);
+        top.append(`#${r.rank} `, b, ` ${pct(r.confidence)}`);
+        const p = document.createElement("p");
+        p.textContent = r.text;
+        li.append(top, p);
+        out.append(li);
+      }
+    } catch (e) {
+      const li = document.createElement("li");
+      li.className = "error";
+      li.textContent = `Could not analyse: ${e.message}`;
+      out.append(li);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  (async () => {
+    try {
+      state.models = await api("/api/models");
+      const available = state.models.filter((m) => m.available).map((m) => m.name);
+      document.querySelectorAll("[data-model]").forEach((b) => (b.hidden = !available.includes(b.dataset.model)));
+      if (!available.includes(state.model) && available.length) {
+        state.model = available[0];
+        setPressed(null, "model", state.model);
+      }
+      renderModelNote();
+    } catch (_) {}
+    load();
+  })();
+</script>
+</body>
+</html>
