@@ -1,0 +1,60 @@
+{
+  "n_reviews": 38000,
+  "accuracy": 0.9413157894736842,
+  "macro_f1": 0.9413151645858523,
+  "roc_auc": 0.985790756232687,
+  "negative_ranking_average_precision": 0.9855302591925714,
+  "negative": {
+    "precision": 0.9384542982639615,
+    "recall": 0.9445789473684211,
+    "f1": 0.9415066624698353,
+    "support": 19000
+  },
+  "positive": {
+    "precision": 0.9442148760330579,
+    "recall": 0.9380526315789474,
+    "f1": 0.9411236667018693,
+    "support": 19000
+  },
+  "confusion_matrix": [
+    [
+      17947,
+      1053
+    ],
+    [
+      1177,
+      17823
+    ]
+  ],
+  "model_type": "bilstm",
+  "inference_reviews_per_second": 742.3797220034855,
+  "checkpoint": "/home/user/deep-learning-based-sentiment-of-online-review-using-lstm-and-biodirectional-lstm/models/bilstm.pt",
+  "trainable_parameters": 3859713,
+  "training_minutes": 30.434216276299995,
+  "epochs_run": 3,
+  "train_reviews": 90000,
+  "val_reviews": 10000,
+  "config": {
+    "model_type": "bilstm",
+    "train_samples": 100000,
+    "val_fraction": 0.1,
+    "test_samples": 0,
+    "max_vocab": 25000,
+    "min_freq": 3,
+    "max_len": 256,
+    "embed_dim": 128,
+    "hidden_dim": 128,
+    "num_layers": 2,
+    "dropout": 0.3,
+    "batch_size": 128,
+    "epochs": 3,
+    "lr": 0.002,
+    "weight_decay": 0.0,
+    "grad_clip": 5.0,
+    "patience": 2,
+    "seed": 42,
+    "num_threads": 2,
+    "output_dir": "/home/user/deep-learning-based-sentiment-of-online-review-using-lstm-and-biodirectional-lstm/models",
+    "reports_dir": "/home/user/deep-learning-based-sentiment-of-online-review-using-lstm-and-biodirectional-lstm/reports"
+  }
+}

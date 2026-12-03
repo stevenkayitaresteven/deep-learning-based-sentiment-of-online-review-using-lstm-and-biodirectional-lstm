@@ -10,7 +10,39 @@ Two recurrent neural networks are trained and compared on real Yelp reviews:
 
 The trained models are included in [`models/`](models/), so the web app and the ranking tool work right after installing the requirements.
 
-<!-- RESULTS -->
+![Review Radar web app: reviews labelled by the BiLSTM, negative reviews first](docs/app_screenshot.png)
+
+## Results
+
+Both models were scored on the **38,000 held-out Yelp test reviews** they never saw during training.
+
+| Metric | LSTM | BiLSTM |
+|---|---:|---:|
+| Test accuracy | 93.72% | **94.13%** |
+| Macro F1 | 0.9372 | **0.9413** |
+| ROC-AUC | 0.9841 | **0.9858** |
+| Negative reviews caught (recall) | 94.05% | **94.46%** |
+| Precision when flagging a review negative | 93.44% | **93.85%** |
+| Negative-first ranking quality (average precision) | 0.9840 | **0.9855** |
+| Trainable parameters | 3.46 M | 3.86 M |
+| Training time, 3 epochs on CPU | 15.3 min | 30.4 min |
+| Inference speed (CPU) | ~2,100 reviews/s | ~740 reviews/s |
+
+* **The BiLSTM is the better model on every quality metric**, so it is the default in the app and the CLI.
+  It catches 78 more of the 19,000 negative test reviews than the LSTM and raises 78 fewer false alarms.
+* The LSTM is about 2× faster to train and about 3× faster at inference, for 0.4 points less accuracy:
+  a reasonable choice when speed matters more.
+* *Ranking quality* is the average precision of sorting reviews by P(negative). At 0.986, almost every truly
+  bad review lands above every good one, which is what "bad reviews on top" needs.
+* Both models get all 16 demo reviews right, including the tricky *"Not bad at all!"* (positive) and
+  *"I really wanted to love this place, but…"* (negative).
+
+Both models were trained at the same time on a 4-core CPU (2 threads each), so the training times include some contention.
+Full details: [reports/comparison.md](reports/comparison.md) and the per-model `reports/*_metrics.json` files.
+
+![Validation accuracy and training loss per epoch](reports/training_curves.png)
+
+![Confusion matrices on the 38,000 test reviews](reports/confusion_matrices.png)
 
 ---
 
@@ -63,9 +95,9 @@ from review_sentiment.predictor import ReviewSentimentPredictor
 
 predictor = ReviewSentimentPredictor.from_name("bilstm")
 for r in predictor.rank(["Amazing service!", "The room was dirty and the staff ignored us."]):
-    print(r.rank, r.label, f"{r.confidence:.0%}", r.text)
-# 1 negative 99% The room was dirty and the staff ignored us.
-# 2 positive 98% Amazing service!
+    print(r.rank, r.label, f"{r.confidence:.1%}", r.text)
+# 1 negative 99.5% The room was dirty and the staff ignored us.
+# 2 positive 99.9% Amazing service!
 ```
 
 ### 4. Call the API
@@ -190,6 +222,7 @@ and evaluated on the full, untouched 38,000-review test set. The dataset is subj
 ├── models/                   Trained checkpoints (lstm.pt, bilstm.pt)
 ├── reports/                  Metrics, training logs, charts, comparison.md
 ├── data/sample_reviews.csv   Demo reviews for the web app
+├── docs/app_screenshot.png   Screenshot of the web app
 └── tests/                    Unit and API tests (pytest)
 ```
 

@@ -73,6 +73,7 @@ def plot_training_curves(history: dict, out: Path) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.8))
     panels = [("val_acc", "Validation accuracy", "{:.1%}"), ("train_loss", "Training loss", "{:.3f}")]
     for ax, (key, title, fmt) in zip(axes, panels):
+        ends = []
         for m, rows in history.items():
             epochs = [r["epoch"] for r in rows]
             values = [r[key] for r in rows]
@@ -80,11 +81,19 @@ def plot_training_curves(history: dict, out: Path) -> None:
                 epochs, values, color=SERIES[m], linewidth=2, solid_capstyle="round",
                 marker="o", markersize=8, markeredgecolor=SURFACE, markeredgewidth=2, label=NAMES[m],
             )
-            # Direct label at the line end only (legend carries identity as well).
-            ax.annotate(
-                f"{NAMES[m]} {fmt.format(values[-1])}", (epochs[-1], values[-1]),
-                xytext=(8, 0), textcoords="offset points", va="center", fontsize=9, color=INK,
-            )
+            ends.append((m, epochs[-1], values[-1]))
+        # Direct labels at the line ends, but only when they cannot collide; when the
+        # lines finish close together the legend alone carries identity.
+        all_values = [r[key] for rows in history.values() for r in rows]
+        span = (max(all_values) - min(all_values)) or 1.0
+        end_values = sorted(v for _, _, v in ends)
+        separated = all(b - a > 0.08 * span for a, b in zip(end_values, end_values[1:]))
+        if separated:
+            for m, x, v in ends:
+                ax.annotate(
+                    f"{NAMES[m]} {fmt.format(v)}", (x, v),
+                    xytext=(8, 0), textcoords="offset points", va="center", fontsize=9, color=INK,
+                )
         ax.set_title(title, loc="left", fontsize=11, color=INK, pad=10)
         ax.set_xlabel("Epoch")
         all_epochs = sorted({r["epoch"] for rows in history.values() for r in rows})
@@ -93,7 +102,8 @@ def plot_training_curves(history: dict, out: Path) -> None:
         if key == "val_acc":
             ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
         _style_axes(ax)
-    axes[0].legend(frameon=False, loc="lower right", labelcolor=INK_SECONDARY)
+    for ax in axes:  # each panel is read on its own, so each carries the legend
+        ax.legend(frameon=False, loc="lower right" if ax is axes[0] else "upper right", labelcolor=INK_SECONDARY)
     fig.tight_layout()
     fig.savefig(out, dpi=200)
     plt.close(fig)
