@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Downloaded dataset (re-created by `python -m review_sentiment.train`)
+data/raw/
+
+# Reviews posted through the web app
+data/*.db
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
