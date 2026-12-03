@@ -18,3 +18,4 @@ SentimentRNN(
   (classifier): Linear(in_features=256, out_features=1, bias=True)
 )
 epoch 1/3  train loss 0.4110 acc 0.8113  val loss 0.2699 acc 0.8959  (808s)
+epoch 2/3  train loss 0.2271 acc 0.9087  val loss 0.1644 acc 0.9325  (513s)
