@@ -44,7 +44,7 @@ class TrainConfig:
     """Training hyperparameters; every field can be overridden from the CLI."""
 
     model_type: str = "bilstm"
-    train_samples: int = 120_000  # balanced subset of the 560k training reviews
+    train_samples: int = 100_000  # balanced subset of the 560k training reviews
     val_fraction: float = 0.1
     test_samples: int = 0  # 0 = the full 38k test set
     max_vocab: int = 25_000
@@ -55,7 +55,7 @@ class TrainConfig:
     num_layers: int = 2
     dropout: float = 0.3
     batch_size: int = 128
-    epochs: int = 4
+    epochs: int = 3
     lr: float = 2e-3
     weight_decay: float = 0.0
     grad_clip: float = 5.0

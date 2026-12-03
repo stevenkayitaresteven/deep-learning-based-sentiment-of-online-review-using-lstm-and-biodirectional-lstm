@@ -201,10 +201,20 @@ class BucketBatchSampler(Sampler[list[int]]):
         return (len(self.lengths) + self.batch_size - 1) // self.batch_size
 
 
-def pad_batch(sequences: Sequence[Sequence[int]]) -> tuple[torch.Tensor, torch.Tensor]:
+# Padded batch lengths are rounded up to a multiple of this. The model ignores padding
+# exactly, and with few distinct shapes PyTorch's CPU LSTM kernel (oneDNN) can reuse
+# the kernels it has already built instead of building one for every length.
+PAD_MULTIPLE = 16
+
+
+def pad_batch(
+    sequences: Sequence[Sequence[int]], multiple: int = PAD_MULTIPLE
+) -> tuple[torch.Tensor, torch.Tensor]:
     """Right-pad token id sequences. Returns (tokens [B, T], lengths [B])."""
     lengths = torch.tensor([len(s) for s in sequences], dtype=torch.long)
-    tokens = torch.full((len(sequences), int(lengths.max())), PAD_IDX, dtype=torch.long)
+    width = int(lengths.max())
+    width = -(-width // multiple) * multiple if multiple > 1 else width
+    tokens = torch.full((len(sequences), width), PAD_IDX, dtype=torch.long)
     for i, seq in enumerate(sequences):
         tokens[i, : len(seq)] = torch.tensor(seq, dtype=torch.long)
     return tokens, lengths

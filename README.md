@@ -113,7 +113,10 @@ flowchart LR
    contractions such as *don't* and the punctuation *!* and *?*. Words are mapped to ids from a 25,000-word vocabulary built
    from training reviews only; rare words become `<unk>`. Reviews are cut to 256 tokens (87% of reviews fit entirely).
 2. **Model** ([`model.py`](review_sentiment/model.py)): `Embedding → 2-layer (Bi)LSTM → dropout → Linear`.
-   Sequences are *packed*, so the LSTM skips padding and its final state is the state at each review's real last word.
+   Padding never affects a prediction: the forward LSTM's state is read at each review's real last word, and the backward
+   LSTM reads each review reversed *within its own length*, so it also starts at a real word. This gives exactly the same
+   result as PyTorch's `PackedSequence` (a test checks it) but runs **about 13× faster on CPU**, because packed sequences
+   of different lengths cannot use PyTorch's fast oneDNN LSTM kernel.
 3. **Training** ([`train.py`](review_sentiment/train.py)): binary cross-entropy, Adam (lr 2e-3, halved when validation loss
    stops improving), gradient clipping at 5, dropout 0.3, early stopping, and length-bucketed batches to cut padding.
 4. **Ranking** ([`ranking.py`](review_sentiment/ranking.py)): every review predicted negative (P(negative) ≥ 0.5) is placed
